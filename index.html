@@ -377,11 +377,7 @@ footer .logo small{text-align:left}
     <div class="case reveal">
       <small>AWESOME WELLSPA</small>
       <h3>어썸웰스파 운영 사례</h3>
-      <div class="nums one">
-        <div><span>더마랩·조아핏 도입 후 첫 달 매출</span><b>1,000만원</b></div>
-      </div>
-      <p>어썸웰스파는 더마랩·조아핏 도입 후 첫 달 매출 1,000만원을 기록했습니다. 세미나에서는 이 운영 경험을 바탕으로 메뉴 구성과 상담 흐름을 함께 이야기합니다.</p>
-      <p class="fn">※ 어썸웰스파의 실제 운영 사례입니다. 매출은 매장 입지·운영 환경·인력·고객층에 따라 달라질 수 있으며, 세미나 참가나 기기 도입이 같은 결과를 보장하지 않습니다.</p>
+      <p>세미나에서는 어썸웰스파의 실제 운영 경험을 바탕으로 메뉴 구성과 상담 흐름을 함께 이야기합니다.</p>
     </div>
   </div>
 </section>
@@ -579,7 +575,7 @@ footer .logo small{text-align:left}
   </div>
 </section>
 
-<p class="disc">본 세미나는 피부관리실·에스테틱의 미용 관리 메뉴 구성을 위한 교육입니다. 관리 결과와 체감은 개인에 따라 다를 수 있으며, 의료 시술을 대체하지 않습니다. 매출 사례는 특정 매장의 실제 운영 경험으로, 매장·운영 환경에 따라 달라질 수 있고 결과를 보장하지 않습니다. 조아핏(MDERMA JOAFIT)은 KC 인증 미용기기이며 의료기기가 아닙니다.</p>
+<p class="disc">본 세미나는 피부관리실·에스테틱의 미용 관리 메뉴 구성을 위한 교육입니다. 관리 결과와 체감은 개인에 따라 다를 수 있으며, 의료 시술을 대체하지 않습니다. 조아핏(MDERMA JOAFIT)은 KC 인증 미용기기이며 의료기기가 아닙니다.</p>
 <footer>
   <div class="logo"><b>AWESOME WELLSPA</b><small>BEAUTY &amp; WELLNESS</small></div>
   어썸웰스파라운지 | 대표 이창미 | 사업자등록번호 653-08-02394<br>
@@ -678,17 +674,17 @@ form.addEventListener('submit', function(e){
     document.getElementById('doneModal').classList.add('on');
     form.reset(); btn.textContent = '신청 완료';
   }
-  function fail(){ msg.textContent='전송에 실패했습니다. 010-8750-1056으로 전화나 문자 주세요.'; btn.disabled = false; btn.textContent = btnTx; }
-  function fallback(){ var sent = false; try { sent = navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, data); } catch(_){}
-    if (sent) { done(); return; }
-    fetch(ENDPOINT, {method:'POST', mode:'no-cors', credentials:'omit', body:data}).then(done).catch(fail); }
-  // 1순위: 시트 저장 완료 응답(ok:true)을 확인하는 GET. 실패하면 sendBeacon → POST 순서로 한 번 더 전송
-  var ctl = window.AbortController ? new AbortController() : null;
-  var tmo = setTimeout(function(){ if (ctl) ctl.abort(); }, 20000);
-  fetch(ENDPOINT + '?' + data.toString(), {method:'GET', credentials:'omit', signal: ctl ? ctl.signal : undefined})
-    .then(function(r){ return r.json(); })
-    .then(function(j){ clearTimeout(tmo); if (j && j.ok) done(); else fallback(); })
-    .catch(function(){ clearTimeout(tmo); fallback(); });
+  function fail(){ if (finished) return; finished = true; msg.textContent='접수되지 않았습니다. 010-8750-1056으로 전화나 문자 주세요.'; btn.disabled = false; btn.textContent = btnTx; }
+  // 시트 저장 성공 응답(ok:true)이 확인된 때만 완료 화면 표시. 실패 시 같은 접수번호로 한 번만 재시도
+  function attempt(left){
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tmo = setTimeout(function(){ if (ctl) ctl.abort(); }, 20000);
+    fetch(ENDPOINT + '?' + data.toString(), {method:'GET', credentials:'omit', signal: ctl ? ctl.signal : undefined})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ clearTimeout(tmo); if (j && j.ok) done(); else if (left > 0) attempt(left - 1); else fail(); })
+      .catch(function(){ clearTimeout(tmo); if (left > 0) attempt(left - 1); else fail(); });
+  }
+  attempt(1);
 });
 
 // 더마랩 본체에서 핸드피스가 하나씩 나오는 애니메이션
